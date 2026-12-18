@@ -14,8 +14,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = filter_input(INPUT_POST, 'lomba_id', FILTER_VALIDATE_INT);
     $aksi = $_POST['aksi'] ?? '';
 
-    if (!$id || !in_array($aksi, ['publikasikan', 'selesaikan'], true)) {
+    if (!$id || !in_array($aksi, ['publikasikan', 'selesaikan', 'hapus'], true)) {
         set_flash('error', 'Permintaan tidak valid.');
+        redirect('akama/daftar_lomba.php');
+    }
+
+    if ($aksi === 'hapus') {
+        try {
+            $stmt = $pdo->prepare(
+                "DELETE FROM lomba
+                 WHERE id = :id AND status IN ('selesai', 'ditolak', 'menunggu')"
+            );
+            $stmt->execute(['id' => $id]);
+
+            set_flash(
+                $stmt->rowCount() > 0 ? 'success' : 'error',
+                $stmt->rowCount() > 0
+                    ? 'Lomba berhasil dihapus.'
+                    : 'Lomba tidak ditemukan atau statusnya tidak dapat dihapus.'
+            );
+        } catch (PDOException $e) {
+            set_flash('error', 'Gagal menghapus lomba.');
+        }
+
         redirect('akama/daftar_lomba.php');
     }
 
@@ -66,7 +87,7 @@ require_once __DIR__ . '/../includes/sidebar_akama.php';
 <section class="page-heading">
     <div>
         <h1>Daftar Lomba</h1>
-        <p>Pantau status lomba dan publikasikan pengajuan yang telah disetujui.</p>
+        <p>Pantau status lomba, publikasikan pengajuan yang disetujui, dan hapus lomba yang menunggu, ditolak, atau selesai.</p>
     </div>
 </section>
 
@@ -123,6 +144,18 @@ require_once __DIR__ . '/../includes/sidebar_akama.php';
                                             name="aksi" value="selesaikan"
                                             data-confirm="Tandai lomba ini selesai?">
                                             Tandai Selesai
+                                        </button>
+                                    </form>
+                                <?php elseif (in_array($lomba['status'], ['menunggu', 'selesai', 'ditolak'], true)): ?>
+                                    <form method="POST">
+                                        <input type="hidden" name="csrf_token"
+                                            value="<?= e(csrf_token()) ?>">
+                                        <input type="hidden" name="lomba_id"
+                                            value="<?= (int)$lomba['id'] ?>">
+                                        <button class="btn btn-sm btn-danger"
+                                            name="aksi" value="hapus"
+                                            data-confirm="Hapus lomba ini? Data pendaftaran dan sertifikat terkait juga akan dihapus permanen.">
+                                            Hapus
                                         </button>
                                     </form>
                                 <?php else: ?>

@@ -84,7 +84,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Mengambil informasi lomba untuk halaman konfirmasi
 if (!$lomba_id) {
-    set_flash('error', 'Lomba tidak valid.');
     redirect('mahasiswa/informasi_lomba.php');
 }
 
